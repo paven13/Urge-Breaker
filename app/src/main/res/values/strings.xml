@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Urge Breaker</string>
+    <string name="monitor_service_label">Urge Breaker Protection Engine</string>
+    <string name="monitor_service_description">Monitors foreground applications mindfully via Android Usage Access.</string>
+</resources>
