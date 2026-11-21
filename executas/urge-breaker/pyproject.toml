@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tool-pav-builds-urge-breaker-ghe7nj3z"
+version = "0.1.1"
+description = "Executa tool plugin for Urge Breaker Anna App"
+requires-python = ">=3.10"
+
+[project.scripts]
+tool-pav-builds-urge-breaker-ghe7nj3z = "urge_breaker_plugin:main"
+
+[tool.setuptools]
+py-modules = ["urge_breaker_plugin"]

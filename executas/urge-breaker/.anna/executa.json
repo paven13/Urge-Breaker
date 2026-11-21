@@ -1,0 +1,9 @@
+{
+  "$schema": "anna-executa-identity/v1",
+  "host": "https://anna.partners",
+  "executa_id": 1360,
+  "tool_id": "tool-pav-builds-urge-breaker-ghe7nj3z",
+  "slug": "urge-breaker",
+  "executa_type": "tool",
+  "first_published_at": "2026-11-20T20:48:54.388Z"
+}

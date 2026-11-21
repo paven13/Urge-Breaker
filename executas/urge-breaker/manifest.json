@@ -1,0 +1,69 @@
+{
+  "name": "urge-breaker",
+  "version": "0.1.1",
+  "description": "Urge Breaker core engine tool for habit state, trigger logging, and intervention suggestions.",
+  "tools": [
+    {
+      "name": "get_summary",
+      "description": "Fetch Urge Breaker status summary including today's focus time and streak.",
+      "parameters": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "log_urge",
+      "description": "Log an urge or distraction incident to help the user track triggers and build resistance.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "trigger": {
+            "type": "string",
+            "description": "What caused the urge (e.g. social media, boredom, procrastination, fatigue)"
+          },
+          "context": {
+            "type": "string",
+            "description": "What the user was attempting to do when the urge occurred"
+          },
+          "action_taken": {
+            "type": "string",
+            "enum": [
+              "resisted",
+              "redirected",
+              "gave_in"
+            ],
+            "description": "Whether the user resisted, redirected their focus, or gave in to the urge"
+          },
+          "notes": {
+            "type": "string",
+            "description": "Optional user notes or reflections"
+          }
+        },
+        "required": [
+          "trigger",
+          "action_taken"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "suggest_intervention",
+      "description": "Get an immediate grounding exercise or mindful strategy for an active urge.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "trigger_type": {
+            "type": "string",
+            "description": "The category of trigger (e.g. boredom, frustration, fatigue, habitual-scrolling)"
+          },
+          "available_minutes": {
+            "type": "integer",
+            "description": "How many minutes the user has for an intentional pause (default 2)"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  ]
+}
