@@ -27,7 +27,7 @@ def _load_manifest() -> dict:
                 pass
     return {
         "name": "urge-breaker",
-        "version": "0.1.1",
+        "version": "0.1.2",
         "description": "Urge Breaker core engine tool for habit state, trigger logging, and intervention suggestions.",
         "tools": [
             {

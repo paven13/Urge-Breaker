@@ -1,14 +1,14 @@
 {
   "slug": "urge-breaker",
   "name": "Urge Breaker",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "executa_type": "tool",
   "description": "Urge Breaker Executa Plugin",
   "tool_id": "tool-pav-builds-urge-breaker-ghe7nj3z",
   "type": "python",
   "enabled": true,
   "distribution": {
-    "active": "local",
+    "active": "binary",
     "profiles": {
       "local": {
         "type": "local",

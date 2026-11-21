@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tool-pav-builds-urge-breaker-ghe7nj3z"
-version = "0.1.1"
+version = "0.1.2"
 description = "Executa tool plugin for Urge Breaker Anna App"
 requires-python = ">=3.10"
 
