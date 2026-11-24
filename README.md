@@ -1,151 +1,108 @@
-# Urge Breaker
+# Urge Breaker 🌿
 
-Urge Breaker is an Android app that helps you pause before opening distracting
-apps. When a protected app comes to the foreground, the app can display a
-short, configurable mindful pause with breathing guidance and a choice to go
-back or continue.
+> **Mindful Focus Sanctuary for Android** — Pause, breathe, and reclaim your digital intention before opening habit-forming apps.
 
-The app is designed to encourage intentional use rather than permanently
-blocking access.
+[![Download APK](https://img.shields.io/badge/Download_APK-Direct_Download-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/pavens25it/Urge-Breaker/releases/latest/download/UrgeBreaker-v1.0.0.apk)
+[![Release](https://img.shields.io/github/v/release/pavens25it/Urge-Breaker?style=for-the-badge&color=2E7D32)](https://github.com/pavens25it/Urge-Breaker/releases/latest)
+[![Android](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026%2B)-brightgreen?style=for-the-badge&logo=android)](https://developer.android.com)
 
-## Features
+---
 
-- **Mindful interruption overlay** - Shows a full-screen pause when a protected
-  app is opened.
-- **Configurable pause duration** - Choose a breathing pause from 5 to 90
-  seconds in the app.
-- **App-level controls** - Enable or disable protection for installed apps,
-  including Instagram and YouTube.
-- **Distraction Manager** - Discover launchable apps on the device and choose
-  which ones should be protected.
-- **Progress dashboard** - Track intercepted urges, resisted moments,
-  continued sessions, and estimated time saved.
-- **Payment and banking safety** - Automatically pauses protection for
-  configured payment apps so overlays do not interfere with banking or UPI
-  transactions.
-- **Boot recovery** - Restores monitoring after the device restarts when
-  protection is enabled.
-- **Privacy-conscious monitoring** - Uses Android Usage Access to identify the
-  foreground app; it does not read screen contents, messages, or keystrokes.
+## 📥 Direct Download (Mobile)
 
-## Requirements
+Tap the button below directly on your Android phone to download the latest APK:
 
-- Android Studio with Android SDK 35
+### 📲 [👉 Click Here to Download Urge Breaker APK (v1.0.0)](https://github.com/pavens25it/Urge-Breaker/releases/latest/download/UrgeBreaker-v1.0.0.apk)
+
+#### How to install on your phone:
+1. Tap the download link above in your mobile browser.
+2. Once downloaded, open the `.apk` file from your notification panel or Downloads folder.
+3. If prompted, allow your browser to *"Install unknown apps"*.
+4. Tap **Install** and open **Urge Breaker**.
+5. Grant **Usage Access** and **Display over other apps** during the short onboarding to activate protection.
+
+---
+
+## ✨ Features
+
+- 🧘 **Mindful Pause Overlay** — Intercepts impulse launches with a calming, full-screen breathing exercise (5s to 90s configurable).
+- ⏱️ **Progressive Awareness Check-Ins** — After pressing *Continue*, Urge Breaker checks in progressively at 10m, 20m, 30m intervals without annoying repeated interruptions.
+- 🔄 **Immediate Session Reset** — Leaving or switching away from a protected app immediately resets the session timer. Returning starts fresh.
+- 💳 **Automatic Payment Safety Mode** — Detects UPI and banking apps (Google Pay, PhonePe, Paytm, BHIM, Cred, YONO, iMobile, etc.) and automatically pauses monitoring and overlays to guarantee seamless, uninterrupted payments.
+- 🛡️ **100% Accessibility-Free & Safe** — Built entirely on Android `UsageStatsManager` and a lightweight foreground monitor. UPI and banking security checks never flag Urge Breaker.
+- 🔋 **Adaptive Battery Optimization** — Intelligent adaptive polling rates (400ms base, 600ms in-app, 300ms near threshold) ensure minimal CPU and battery consumption.
+- 📊 **Real Local Dashboard Statistics** —
+  - **Intercepted**: Counts genuine overlays successfully presented on screen.
+  - **Resisted**: Counts conscious decisions to step away (*Take Me Back* or exiting to Home).
+  - **Continued**: Counts sessions where you completed the mindful pause and chose to proceed.
+  - **Mindful Pause Time**: Real elapsed seconds spent breathing and pausing, persisted locally via Android DataStore.
+- 🎯 **Distraction Manager** — Automatically discovers all launchable user apps on your device with instant guard/unguard toggles.
+- 🔄 **Reboot Resilience** — Built-in `BootReceiver` and `UrgeWatchdogJobService` restore focus protection automatically across phone reboots and system restarts.
+
+---
+
+## 🔒 Required Android Permissions
+
+Urge Breaker requires only the essential permissions needed to protect your digital focus:
+
+| Permission | Why It Is Needed |
+| :--- | :--- |
+| **Usage Access** | Mindfully detects foreground transitions without AccessibilityService. |
+| **Display Over Other Apps** | Renders the full-screen breathing pause overlay above protected apps. |
+| **Notifications** | Maintains persistent foreground service protection and status indicators. |
+| **Run at Startup** | Resumes protection automatically when your phone reboots. |
+| **Query All Packages** | Populates the Distraction Manager with launchable apps on your device. |
+
+> **Privacy Guarantee**: Urge Breaker does not read your screen contents, messages, keystrokes, or network traffic. All preferences and usage records are stored strictly on your local device.
+
+---
+
+## 🛠️ Building from Source
+
+### Prerequisites
+- Android Studio Ladybug / Koala or newer
+- Android SDK 35 (compileSdk 35, minSdk 26)
 - JDK 17
-- Android device or emulator running Android 8.0 (API 26) or newer
 
-## Getting started
-
+### Steps
 1. Clone the repository:
-
    ```bash
    git clone https://github.com/pavens25it/Urge-Breaker.git
    cd Urge-Breaker
    ```
 
-2. Open the project in Android Studio and allow Gradle to sync.
+2. Build the debug APK:
+   - On Windows (PowerShell):
+     ```powershell
+     .\gradlew.bat assembleDebug
+     ```
+   - On Linux / macOS:
+     ```bash
+     ./gradlew assembleDebug
+     ```
 
-3. Connect an Android device or start an emulator.
-
-4. Run the `app` configuration from Android Studio, or build and install a
-   debug APK from a terminal:
-
+3. Install onto a connected device:
    ```bash
-   ./gradlew assembleDebug
+   adb install -r app/build/outputs/apk/debug/app-debug.apk
    ```
 
-   On Windows, use:
+---
 
-   ```powershell
-   .\gradlew.bat assembleDebug
-   ```
-
-   The generated APK is written to
-   `app/build/outputs/apk/debug/app-debug.apk`.
-
-5. On first launch, complete onboarding and grant the requested permissions.
-
-## Required Android permissions
-
-Urge Breaker asks for permissions only when they are needed:
-
-| Permission | Why it is needed |
-| --- | --- |
-| Usage Access | Detect when a protected app is in the foreground. |
-| Display over other apps | Display the pause overlay above the protected app. |
-| Notifications | Keep the background focus monitor reliable on supported Android versions. |
-| Run after boot | Resume monitoring after a device restart. |
-| Installed app visibility | Populate the Distraction Manager with launchable apps. |
-
-Usage Access and Display over other apps are required for protection to work.
-Notification permission is optional but recommended for reliable background
-operation.
-
-## How to use
-
-1. Open **Urge Breaker** and complete onboarding.
-2. Grant **Usage Access** and **Display over other apps** when prompted.
-3. Select the apps you want to protect from the dashboard or Distraction
-   Manager.
-4. Choose the breathing pause duration.
-5. When a protected app opens, use the pause to decide whether to go back or
-   continue intentionally.
-6. Review your progress on the dashboard.
-
-Payment-app protection can be configured from **Settings**. The app includes a
-default list of common payment and banking packages, which can be adjusted for
-the apps installed on your device.
-
-## Project structure
+## 📂 Project Architecture
 
 ```text
 app/src/main/java/com/urgebreaker/
-├── data/       Preferences, app discovery, and statistics repositories
-├── model/      App, urge event, and category models
-├── monitor/    Foreground monitoring service
-├── overlay/    Mindful pause overlay UI and window management
-├── receiver/   Boot-time monitoring recovery
-├── ui/         Jetpack Compose screens and components
-└── util/       Permission and formatting helpers
+├── data/          PreferencesRepository, StatisticsRepository, AppDiscoveryRepository
+├── model/         UrgeEvent, TargetApp, InstalledAppInfo, AppCategory
+├── monitor/       UrgeMonitorService (UsageStatsManager engine & adaptive polling)
+├── overlay/       UrgeOverlayManager, UrgeOverlayView (translucent conscious pause UI)
+├── receiver/      BootReceiver, UrgeWatchdogJobService (crash & reboot resilience)
+├── ui/            Jetpack Compose Dashboard, DistractionManager, Onboarding & Settings
+└── util/          PermissionHelper, TimeFormatter
 ```
 
-The project uses:
+---
 
-- Kotlin
-- Jetpack Compose and Material 3
-- AndroidX ViewModel and Lifecycle
-- DataStore Preferences for app settings
-- Kotlin Coroutines and Flow
-- A local JSON file for recent urge statistics
+## 📄 License
 
-## Building from the command line
-
-Useful Gradle tasks:
-
-```powershell
-.\gradlew.bat assembleDebug
-.\gradlew.bat installDebug
-```
-
-To clean generated build output:
-
-```powershell
-.\gradlew.bat clean
-```
-
-## Privacy and safety
-
-Urge Breaker is intended to support mindful behavior, not to provide medical
-or mental-health treatment. Protection can be disabled at any time from the
-app. Banking and payment apps are treated specially so transaction flows are
-not obstructed by the overlay.
-
-The app stores preferences locally with Android DataStore and stores recent
-urge events in the app's private storage. No server, account, or network
-service is configured by this project.
-
-## Current project status
-
-This repository contains the Android application source and is currently
-version `1.0.0` as defined in the app module. Distribution details and
-production release signing are not configured in this repository.
+This project is developed for personal mindful focus and digital wellness. Distributed under the terms of the project repository.
