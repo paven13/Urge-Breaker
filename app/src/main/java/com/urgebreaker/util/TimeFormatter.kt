@@ -12,6 +12,19 @@ object TimeFormatter {
         return String.format(Locale.US, "%02d:%02d", mins, secs)
     }
 
+    fun formatPauseDuration(totalSeconds: Int): String {
+        if (totalSeconds <= 0) return "0s"
+        val hours = totalSeconds / 3600
+        val minutes = (totalSeconds % 3600) / 60
+        val seconds = totalSeconds % 60
+
+        return when {
+            hours > 0 -> if (minutes > 0) "${hours}h ${minutes}m" else "${hours}h"
+            minutes > 0 -> if (seconds > 0) "${minutes}m ${seconds}s" else "${minutes}m"
+            else -> "${seconds}s"
+        }
+    }
+
     fun formatMinutesSaved(minutes: Int): String {
         return when {
             minutes < 60 -> "${minutes}m"

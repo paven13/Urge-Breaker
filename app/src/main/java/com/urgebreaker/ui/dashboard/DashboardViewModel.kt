@@ -148,6 +148,10 @@ class DashboardViewModel(
         }
     }
 
+    fun refreshStatistics() {
+        statisticsRepository.refreshTodayStats()
+    }
+
     fun refreshPermissions(context: Context) {
         val overlay = PermissionHelper.canDrawOverlays(context)
         val usage = PermissionHelper.hasUsageStatsPermission(context)

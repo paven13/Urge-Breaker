@@ -54,6 +54,7 @@ class BootReceiver : BroadcastReceiver() {
         try {
             Log.i(TAG, "Restoring UrgeMonitorService after $action...")
             UrgeMonitorService.startService(context)
+            UrgeWatchdogJobService.scheduleWatchdog(context)
         } catch (e: Exception) {
             Log.e(TAG, "Failed to start UrgeMonitorService on boot/update", e)
         }

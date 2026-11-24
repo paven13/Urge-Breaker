@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountBalance
+import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Layers
@@ -132,6 +133,16 @@ fun SettingsScreen(
                         isGranted = state.isNotificationGranted,
                         icon = Icons.Default.Notifications,
                         onClick = { PermissionHelper.openNotificationSettings(context) }
+                    )
+                    PermissionRow(
+                        title = "Battery Optimization",
+                        subtitle = if (PermissionHelper.isIgnoringBatteryOptimizations(context))
+                            "Unrestricted: Protection is immune to background task killers."
+                        else
+                            "Recommended: Exclude from battery optimization to keep monitoring active.",
+                        isGranted = PermissionHelper.isIgnoringBatteryOptimizations(context),
+                        icon = Icons.Default.BatteryChargingFull,
+                        onClick = { PermissionHelper.requestIgnoreBatteryOptimizations(context) }
                     )
                 }
             }
@@ -259,8 +270,8 @@ fun SettingsScreen(
                                     context = context,
                                     targetApp = TargetApp.INSTAGRAM,
                                     durationSeconds = state.countdownDuration,
-                                    onTakeMeBack = {},
-                                    onContinue = {}
+                                    onTakeMeBack = { _, _ -> },
+                                    onContinue = { _, _ -> }
                                 )
                             } else {
                                 PermissionHelper.openOverlaySettings(context)
@@ -1038,7 +1049,7 @@ private fun UsageStatsPrototypeCard(
             Spacer(modifier = Modifier.height(10.dp))
 
             Text(
-                text = "Urge Breaker monitors foreground apps via low-latency 200ms background polling that automatically suspends when the screen is off to conserve battery. Zero accessibility permissions required.",
+                text = "Urge Breaker monitors foreground apps via adaptive low-power Usage Access polling that automatically suspends when the screen is off to conserve battery. Zero accessibility permissions required.",
                 color = TextSecondary,
                 fontSize = 11.5.sp,
                 lineHeight = 16.sp

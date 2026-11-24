@@ -3,23 +3,34 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <group
-        android:translateX="27"
-        android:translateY="27">
-        <!-- Outer circle broken into conscious pause segments -->
-        <path
-            android:strokeColor="#FF8545"
-            android:strokeWidth="4"
-            android:strokeLineCap="round"
-            android:pathData="M 27,6 A 21,21 0 1 1 12,12" />
-        <path
-            android:strokeColor="#FF8545"
-            android:strokeWidth="4"
-            android:strokeLineCap="round"
-            android:pathData="M 12,42 A 21,21 0 0 1 6,27" />
-        <!-- Center lightning / interruption strike -->
-        <path
-            android:fillColor="#FF8545"
-            android:pathData="M 30,14 L 20,28 L 26,28 L 22,40 L 34,26 L 28,26 Z" />
-    </group>
+
+    <!-- Outer Serene Aura Breathing Circle -->
+    <path
+        android:strokeColor="#7FA394"
+        android:strokeWidth="2.5"
+        android:strokeAlpha="0.6"
+        android:strokeLineCap="round"
+        android:pathData="M 54,23 A 31,31 0 1,1 53.9,23" />
+
+    <!-- Mindful Focus Shield Sanctuary -->
+    <path
+        android:fillColor="#223E34"
+        android:strokeColor="#EFF5EE"
+        android:strokeWidth="2.5"
+        android:strokeLineJoin="round"
+        android:pathData="M 54,33 C 64,33 71,37 73,42 C 73,56 64,66 54,72 C 44,66 35,56 35,42 C 37,37 44,33 54,33 Z" />
+
+    <!-- Conscious Pause Pillars -->
+    <path
+        android:strokeColor="#F9F7F2"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M 49,46 L 49,58" />
+
+    <path
+        android:strokeColor="#F9F7F2"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M 59,46 L 59,58" />
+
 </vector>

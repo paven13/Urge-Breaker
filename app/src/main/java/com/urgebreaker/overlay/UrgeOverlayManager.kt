@@ -26,6 +26,12 @@ object UrgeOverlayManager {
     @Synchronized
     fun isDismissing(): Boolean = isOverlayDismissing || currentOverlayView?.isDismissing == true
 
+    val currentInterceptionId: String?
+        get() = currentOverlayView?.interceptionId
+
+    val currentElapsedPauseSeconds: Int
+        get() = currentOverlayView?.elapsedPauseSeconds ?: 0
+
     fun showOverlay(
         context: Context,
         packageName: String,
@@ -33,8 +39,9 @@ object UrgeOverlayManager {
         durationSeconds: Int,
         reason: InterruptionReason = InterruptionReason.INITIAL_LAUNCH,
         intervalMinutes: Int = 10,
-        onTakeMeBack: () -> Unit,
-        onContinue: () -> Unit
+        onDisplayed: (interceptionId: String) -> Unit = {},
+        onTakeMeBack: (interceptionId: String, actualDurationSeconds: Int) -> Unit = { _, _ -> },
+        onContinue: (interceptionId: String, actualDurationSeconds: Int) -> Unit = { _, _ -> }
     ) {
         mainHandler.post {
             synchronized(this) {
@@ -82,15 +89,15 @@ object UrgeOverlayManager {
                         totalDurationSeconds = durationSeconds,
                         reason = reason,
                         intervalMinutes = intervalMinutes,
-                        onTakeMeBackAction = {
-                            Log.i(TAG, "[Overlay] User triggered TAKE ME BACK for $packageName ($reason).")
+                        onTakeMeBackAction = { id, pauseSeconds ->
+                            Log.i(TAG, "[Overlay] User triggered TAKE ME BACK for $packageName ($reason, ${pauseSeconds}s).")
                             isOverlayDismissing = true
-                            onTakeMeBack()
+                            onTakeMeBack(id, pauseSeconds)
                         },
-                        onContinueAction = {
-                            Log.i(TAG, "[Overlay] User triggered CONTINUE for $packageName ($reason).")
+                        onContinueAction = { id, pauseSeconds ->
+                            Log.i(TAG, "[Overlay] User triggered CONTINUE for $packageName ($reason, ${pauseSeconds}s).")
                             isOverlayDismissing = true
-                            onContinue()
+                            onContinue(id, pauseSeconds)
                         },
                         onDismissComplete = {
                             removeOverlayImmediately(context)
@@ -104,6 +111,9 @@ object UrgeOverlayManager {
 
                     // Play polished opening animation
                     overlay.animateEntrance()
+
+                    // Interception successfully displayed
+                    onDisplayed(overlay.interceptionId)
                 } catch (e: Exception) {
                     Log.e(TAG, "[Overlay] Failed to add overlay view to WindowManager", e)
                     isOverlayShowing = false
@@ -120,8 +130,9 @@ object UrgeOverlayManager {
         durationSeconds: Int,
         reason: InterruptionReason = InterruptionReason.INITIAL_LAUNCH,
         intervalMinutes: Int = 10,
-        onTakeMeBack: () -> Unit,
-        onContinue: () -> Unit
+        onDisplayed: (interceptionId: String) -> Unit = {},
+        onTakeMeBack: (interceptionId: String, actualDurationSeconds: Int) -> Unit = { _, _ -> },
+        onContinue: (interceptionId: String, actualDurationSeconds: Int) -> Unit = { _, _ -> }
     ) {
         showOverlay(
             context = context,
@@ -130,6 +141,7 @@ object UrgeOverlayManager {
             durationSeconds = durationSeconds,
             reason = reason,
             intervalMinutes = intervalMinutes,
+            onDisplayed = onDisplayed,
             onTakeMeBack = onTakeMeBack,
             onContinue = onContinue
         )

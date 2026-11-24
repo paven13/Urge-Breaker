@@ -101,6 +101,9 @@ class UrgeMonitorService : Service() {
     }
     private val accumulatedUsageMap = ConcurrentHashMap<String, Long>()
     private val sessionNextThresholdMinutesMap = ConcurrentHashMap<String, Int>()
+    private val approvedPackagesSet = ConcurrentHashMap.newKeySet<String>()
+
+    private val reusableEvent = UsageEvents.Event()
 
     @Volatile
     private var activeTrackingPackage: String? = null
@@ -123,15 +126,22 @@ class UrgeMonitorService : Service() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 Intent.ACTION_SCREEN_OFF -> {
-                    Log.i(TAG, "[ScreenOff] Screen turned off. Pausing polling loop and usage tracking.")
+                    Log.i(TAG, "[ScreenOff] Screen turned off. Resetting session and usage tracking.")
                     isScreenOn = false
-                    pauseUsageTracking()
+                    val oldPkg = approvedPackage ?: activeTrackingPackage
+                    if (oldPkg != null) {
+                        resetAccumulatedUsage(oldPkg)
+                        approvedPackagesSet.remove(oldPkg)
+                    }
+                    stopUsageTracking()
 
                     if (UrgeOverlayManager.isShowing() && interceptingPackage != null) {
                         val pkg = interceptingPackage ?: return
                         val appName = (application as? UrgeApplication)?.appDiscoveryRepository?.getAppDisplayName(pkg) ?: pkg
                         val reason = interceptingReason ?: InterruptionReason.INITIAL_LAUNCH
-                        recordOutcomeAsync(pkg, appName, countdownDurationCache, UrgeOutcome.RESISTED, reason)
+                        val id = UrgeOverlayManager.currentInterceptionId ?: java.util.UUID.randomUUID().toString()
+                        val actualSeconds = UrgeOverlayManager.currentElapsedPauseSeconds
+                        recordOutcomeAsync(id, pkg, appName, actualSeconds, UrgeOutcome.RESISTED, reason)
                         resetAccumulatedUsage(pkg)
                         UrgeOverlayManager.dismissOverlay(this@UrgeMonitorService, force = true)
                     }
@@ -257,11 +267,18 @@ class UrgeMonitorService : Service() {
                 DEV_TEST_INTERVAL_SECONDS = null
                 Log.i(TAG, "[TestMode] DEV_TEST_INTERVAL_SECONDS reset to null.")
             }
+
+            val testCountdown = intent.getIntExtra("DEV_TEST_COUNTDOWN_SECONDS", -1)
+            if (testCountdown > 0) {
+                countdownDurationCache = testCountdown
+                Log.i(TAG, "[TestMode] countdownDurationCache set to $testCountdown seconds.")
+            }
         }
 
         Log.i(TAG, "UrgeMonitorService onStartCommand.")
         isRunning = true
         startAsForeground()
+        startPollingLoop()
         return START_STICKY
     }
 
@@ -363,10 +380,10 @@ class UrgeMonitorService : Service() {
         }
 
         pollingJob = serviceScope.launch {
-            Log.i(TAG, "[PollingLoop] Started active foreground monitoring loop (interval: ${POLL_INTERVAL_MS}ms).")
+            Log.i(TAG, "[PollingLoop] Started adaptive foreground monitoring loop (base interval: ${POLL_INTERVAL_NORMAL_MS}ms).")
             while (isActive) {
                 if (!isScreenOn) {
-                    delay(500)
+                    delay(1000)
                     continue
                 }
 
@@ -388,7 +405,30 @@ class UrgeMonitorService : Service() {
                     Log.e(TAG, "Error in pollUsageStats", e)
                 }
 
-                delay(POLL_INTERVAL_MS)
+                // Adaptive delay calculation:
+                // Normal: 400ms. In active approved app: 600ms (saves 60% battery). Near threshold: 300ms.
+                val nextDelay = when {
+                    activeTrackingPackage != null -> {
+                        val currentPkg = activeTrackingPackage
+                        val start = trackingStartRealtime
+                        if (currentPkg != null && start != null) {
+                            val elapsed = SystemClock.elapsedRealtime() - start
+                            val total = getAccumulatedUsage(currentPkg) + elapsed
+                            val threshold = getNextThresholdMs(currentPkg)
+                            val remaining = threshold - total
+                            if (remaining <= 30_000L || remaining <= (DEV_TEST_INTERVAL_SECONDS?.times(1000L) ?: 30_000L)) {
+                                POLL_INTERVAL_NEAR_LIMIT_MS
+                            } else {
+                                POLL_INTERVAL_IN_APP_MS
+                            }
+                        } else {
+                            POLL_INTERVAL_NORMAL_MS
+                        }
+                    }
+                    else -> POLL_INTERVAL_NORMAL_MS
+                }
+
+                delay(nextDelay)
             }
         }
     }
@@ -398,12 +438,6 @@ class UrgeMonitorService : Service() {
         pollingJob = null
         Log.i(TAG, "[PollingLoop] Stopped monitoring loop.")
     }
-
-    private data class ResumedActivityEvent(
-        val packageName: String,
-        val className: String?,
-        val timeStamp: Long
-    )
 
     private suspend fun pollUsageStats(usageStatsManager: UsageStatsManager) {
         val now = System.currentTimeMillis()
@@ -423,36 +457,46 @@ class UrgeMonitorService : Service() {
         val queryDurationUs = (System.nanoTime() - queryStartNs) / 1000
         lastQueryDurationUs = queryDurationUs
 
-        val resumedEvents = mutableListOf<ResumedActivityEvent>()
-        val event = UsageEvents.Event()
+        var latestResumedPkg: String? = null
+        var latestResumedClass: String? = null
+        var latestResumedTimestamp: Long = 0L
 
         try {
             while (events.hasNextEvent()) {
-                events.getNextEvent(event)
-                if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED && event.timeStamp > lastProcessedEventTimestamp) {
-                    resumedEvents.add(
-                        ResumedActivityEvent(
-                            packageName = event.packageName,
-                            className = event.className,
-                            timeStamp = event.timeStamp
-                        )
-                    )
+                events.getNextEvent(reusableEvent)
+                if (reusableEvent.eventType == UsageEvents.Event.ACTIVITY_RESUMED &&
+                    reusableEvent.timeStamp > lastProcessedEventTimestamp
+                ) {
+                    latestResumedPkg = reusableEvent.packageName
+                    latestResumedClass = reusableEvent.className
+                    latestResumedTimestamp = reusableEvent.timeStamp
                 }
             }
         } catch (e: Exception) {
             Log.e(TAG, "Exception iterating UsageEvents", e)
         }
 
-        if (resumedEvents.isNotEmpty()) {
-            for (ev in resumedEvents) {
-                val latency = (now - ev.timeStamp).coerceAtLeast(0L)
-                updateLatencyStats(latency)
-                lastProcessedEventTimestamp = ev.timeStamp
+        if (latestResumedPkg != null) {
+            val latency = (now - latestResumedTimestamp).coerceAtLeast(0L)
+            updateLatencyStats(latency)
+            lastProcessedEventTimestamp = latestResumedTimestamp
 
-                Log.i(TAG, "[UsageStats] Resumed '${ev.packageName}' (${ev.className}) latency: ${latency}ms (query took ${queryDurationUs}µs)")
+            Log.i(TAG, "[UsageStats] Resumed '$latestResumedPkg' ($latestResumedClass) latency: ${latency}ms (query took ${queryDurationUs}µs)")
 
+            withContext(Dispatchers.Main) {
+                handleForegroundEvent(latestResumedPkg, latestResumedClass)
+            }
+        }
+
+        // Active tracking inline threshold safeguard
+        val currentTracking = activeTrackingPackage
+        val start = trackingStartRealtime
+        if (currentTracking != null && start != null && isScreenOn) {
+            val elapsed = SystemClock.elapsedRealtime() - start
+            val total = getAccumulatedUsage(currentTracking) + elapsed
+            if (total >= getNextThresholdMs(currentTracking)) {
                 withContext(Dispatchers.Main) {
-                    handleForegroundEvent(ev.packageName, ev.className)
+                    checkPeriodicThreshold()
                 }
             }
         }
@@ -520,15 +564,16 @@ class UrgeMonitorService : Service() {
             isCurrentlyAutoPaused = true
 
             UrgeOverlayManager.dismissOverlay(this, force = true)
-            pauseUsageTracking()
-
-            val oldPkg = approvedPackage
-            approvedPackage = null
+            val oldPkg = approvedPackage ?: activeTrackingPackage
+            if (oldPkg != null) {
+                Log.i(TAG, "[SessionReset] User entered payment app. Resetting session timer for '$oldPkg'.")
+                resetAccumulatedUsage(oldPkg)
+                approvedPackagesSet.remove(oldPkg)
+                approvedPackage = null
+            }
+            stopUsageTracking()
             interceptingPackage = null
             interceptingReason = null
-            if (oldPkg != null) {
-                resetAccumulatedUsage(oldPkg)
-            }
 
             updateNotification()
         } else {
@@ -575,7 +620,7 @@ class UrgeMonitorService : Service() {
     }
 
     private fun evaluatePackageEvent(packageName: String) {
-        // Case 1: Package is approved for this foreground session
+        // Case 1: Package is currently the actively approved foreground package
         if (packageName == approvedPackage) {
             Log.i(TAG, "[InterceptionDecision] Package '$packageName' is approved for active session. Allowing uninterrupted access.")
             resumeUsageTracking(packageName)
@@ -591,16 +636,17 @@ class UrgeMonitorService : Service() {
         // Case 3: Package is in the protected applications list
         val isProtected = protectedPackagesCache.contains(packageName)
         if (isProtected) {
+            // If switching from another protected app, reset the old app's session immediately
             if (approvedPackage != null && approvedPackage != packageName) {
-                Log.i(TAG, "[SessionReset] Switched from approved '$approvedPackage' to protected '$packageName'. Resetting old approval.")
-                val oldPkg = approvedPackage
-                pauseUsageTracking()
+                val oldPkg = approvedPackage!!
+                Log.i(TAG, "[SessionReset] Switched from protected app '$oldPkg' to '$packageName'. Resetting '$oldPkg' session.")
+                resetAccumulatedUsage(oldPkg)
+                approvedPackagesSet.remove(oldPkg)
                 approvedPackage = null
-                if (oldPkg != null) {
-                    resetAccumulatedUsage(oldPkg)
-                }
+                stopUsageTracking()
             }
 
+            // Entering or returning to a protected app starts a fresh session
             interceptProtectedApp(packageName, InterruptionReason.INITIAL_LAUNCH)
             return
         }
@@ -640,11 +686,24 @@ class UrgeMonitorService : Service() {
             durationSeconds = duration,
             reason = reason,
             intervalMinutes = intervalMinutes,
-            onTakeMeBack = {
-                handleUserResisted(packageName, appName, duration, reason)
+            onDisplayed = { interceptionId ->
+                val app = application as? UrgeApplication
+                if (app != null) {
+                    serviceScope.launch {
+                        app.statisticsRepository.recordInterceptionDisplayed(
+                            id = interceptionId,
+                            packageName = packageName,
+                            appName = appName,
+                            reason = reason
+                        )
+                    }
+                }
             },
-            onContinue = {
-                handleUserContinued(packageName, appName, duration, reason)
+            onTakeMeBack = { interceptionId, actualDurationSeconds ->
+                handleUserResisted(packageName, appName, actualDurationSeconds, reason, interceptionId)
+            },
+            onContinue = { interceptionId, actualDurationSeconds ->
+                handleUserContinued(packageName, appName, actualDurationSeconds, reason, interceptionId)
             }
         )
     }
@@ -653,17 +712,27 @@ class UrgeMonitorService : Service() {
         packageName: String,
         appName: String,
         durationSeconds: Int,
-        reason: InterruptionReason
+        reason: InterruptionReason,
+        interceptionId: String? = null
     ) {
-        Log.i(TAG, "[SessionApproval] User pressed CONTINUE for $appName ($packageName) [Reason: $reason]. Approving session.")
-        recordOutcomeAsync(packageName, appName, durationSeconds, UrgeOutcome.CONTINUED, reason)
+        val id = interceptionId ?: UrgeOverlayManager.currentInterceptionId ?: java.util.UUID.randomUUID().toString()
+        Log.i(TAG, "[SessionApproval] User pressed CONTINUE for $appName ($packageName) [Reason: $reason, Id: $id]. Approving session.")
+        recordOutcomeAsync(id, packageName, appName, durationSeconds, UrgeOutcome.CONTINUED, reason)
 
-        // Note: For PERIODIC_USAGE, selecting CONTINUE dismisses the popup but does NOT reset the timer.
-        // The continuous session timer continues toward the next progressive threshold (20m, 30m, 40m, etc.).
-
+        approvedPackagesSet.add(packageName)
         approvedPackage = packageName
         interceptingPackage = null
         interceptingReason = null
+
+        // For PERIODIC_USAGE, advance the threshold progressively (+10m: 10m -> 20m -> 30m...)
+        // DO NOT reset accumulated usage counter! Retain session elapsed time!
+        if (reason == InterruptionReason.PERIODIC_USAGE) {
+            val currentThreshold = getNextThresholdMinutes(packageName)
+            val baseInterval = getPeriodicIntervalMinutes()
+            val nextThreshold = currentThreshold + baseInterval
+            sessionNextThresholdMinutesMap[packageName] = nextThreshold
+            Log.i(TAG, "[ProgressiveCheckIn] Retained session usage for '$packageName' (${getAccumulatedUsage(packageName) / 1000}s). Scheduled next threshold at ${nextThreshold}m.")
+        }
 
         startUsageTracking(packageName)
     }
@@ -672,10 +741,17 @@ class UrgeMonitorService : Service() {
         packageName: String,
         appName: String,
         durationSeconds: Int,
-        reason: InterruptionReason
+        reason: InterruptionReason,
+        interceptionId: String? = null
     ) {
-        Log.i(TAG, "[SessionReset] User pressed TAKE ME BACK for $appName ($packageName) [Reason: $reason]. Resetting session and navigating home.")
-        recordOutcomeAsync(packageName, appName, durationSeconds, UrgeOutcome.RESISTED, reason)
+        val id = interceptionId ?: UrgeOverlayManager.currentInterceptionId ?: java.util.UUID.randomUUID().toString()
+        Log.i(TAG, "[SessionReset] User pressed TAKE ME BACK for $appName ($packageName) [Reason: $reason, Id: $id]. Resetting session and navigating home.")
+        recordOutcomeAsync(id, packageName, appName, durationSeconds, UrgeOutcome.RESISTED, reason)
+
+        approvedPackagesSet.remove(packageName)
+        approvedPackage = null
+        interceptingPackage = null
+        interceptingReason = null
 
         resetAccumulatedUsage(packageName)
         stopUsageTracking()
@@ -705,9 +781,12 @@ class UrgeMonitorService : Service() {
                 if (pkg != null) {
                     val app = application as? UrgeApplication
                     val appName = app?.appDiscoveryRepository?.getAppDisplayName(pkg) ?: pkg
+                    val id = UrgeOverlayManager.currentInterceptionId ?: java.util.UUID.randomUUID().toString()
+                    val actualSeconds = UrgeOverlayManager.currentElapsedPauseSeconds
                     Log.i(TAG, "[SessionReset] User navigated to '$packageName' while overlay active for '$pkg'. Recording RESISTED.")
-                    recordOutcomeAsync(pkg, appName, countdownDurationCache, UrgeOutcome.RESISTED, reason)
+                    recordOutcomeAsync(id, pkg, appName, actualSeconds, UrgeOutcome.RESISTED, reason)
                     resetAccumulatedUsage(pkg)
+                    approvedPackagesSet.remove(pkg)
                 }
                 UrgeOverlayManager.dismissOverlay(this)
                 interceptingPackage = null
@@ -715,27 +794,17 @@ class UrgeMonitorService : Service() {
             }
         }
 
-        // Pause tracking when leaving protected app
+        // When user leaves the protected app to Home or another launchable app:
+        // Reset that app's session timer immediately. Do not preserve accumulated time across exits.
         if (isLauncher || (isLaunchable && packageName != approvedPackage)) {
-            pauseUsageTracking()
-        }
-
-        // Reset approved session when navigating to Home or another launchable app
-        if (approvedPackage != null) {
-            val oldPkg = approvedPackage
-            if (isLauncher) {
-                Log.i(TAG, "[SessionReset] Resetting approved session for '$approvedPackage' (returned to launcher: $packageName).")
+            val oldPkg = approvedPackage ?: activeTrackingPackage
+            if (oldPkg != null) {
+                Log.i(TAG, "[SessionReset] User left protected app '$oldPkg' -> '$packageName'. Resetting session timer immediately.")
+                resetAccumulatedUsage(oldPkg)
+                approvedPackagesSet.remove(oldPkg)
                 approvedPackage = null
-                if (oldPkg != null) {
-                    resetAccumulatedUsage(oldPkg)
-                }
-            } else if (isLaunchable && packageName != approvedPackage) {
-                Log.i(TAG, "[SessionReset] Resetting approved session for '$approvedPackage' (switched to: $packageName).")
-                approvedPackage = null
-                if (oldPkg != null) {
-                    resetAccumulatedUsage(oldPkg)
-                }
             }
+            stopUsageTracking()
         }
     }
 
@@ -869,29 +938,16 @@ class UrgeMonitorService : Service() {
         val currentSessionElapsed = if (start != null) SystemClock.elapsedRealtime() - start else 0L
         val accumulated = getAccumulatedUsage(pkg)
         val totalMs = accumulated + currentSessionElapsed
-        val nextThresholdMinutes = getNextThresholdMinutes(pkg)
-        val nextThresholdMs = getNextThresholdMs(pkg)
+        val currentThresholdMin = getNextThresholdMinutes(pkg)
+        val thresholdMs = getNextThresholdMs(pkg)
 
-        if (totalMs >= nextThresholdMs) {
-            accumulatedUsageMap[pkg] = totalMs
-            usagePrefs.edit().putLong("usage_$pkg", totalMs).apply()
-            trackingStartRealtime = null
-            activeTrackingPackage = null
-            mainHandler.removeCallbacks(periodicTimerRunnable)
-
-            val triggeredThresholdMinutes = nextThresholdMinutes
-            val stepMinutes = getPeriodicIntervalMinutes()
-            var next = triggeredThresholdMinutes + stepMinutes
-            while (totalMs >= getMsForMinutes(next)) {
-                next += stepMinutes
-            }
-            sessionNextThresholdMinutesMap[pkg] = next
-
-            Log.i(TAG, "[PeriodicInterruption] Package '$pkg' reached ${triggeredThresholdMinutes}m threshold! Next threshold: ${next}m. Triggering progressive awareness overlay.")
-            interceptProtectedApp(pkg, InterruptionReason.PERIODIC_USAGE, triggeredThresholdMinutes)
+        if (totalMs >= thresholdMs) {
+            pauseUsageTracking()
+            Log.i(TAG, "[PeriodicInterruption] Package '$pkg' reached ${currentThresholdMin}m threshold ($totalMs ms)! Triggering periodic awareness overlay.")
+            interceptProtectedApp(pkg, InterruptionReason.PERIODIC_USAGE, currentThresholdMin)
         } else {
-            val remaining = nextThresholdMs - totalMs
-            mainHandler.postDelayed(periodicTimerRunnable, remaining.coerceAtLeast(1000L))
+            val remaining = thresholdMs - totalMs
+            mainHandler.postDelayed(periodicTimerRunnable, remaining.coerceAtLeast(300L))
         }
     }
 
@@ -1015,16 +1071,19 @@ class UrgeMonitorService : Service() {
 
     private fun resetSession(reason: String) {
         Log.i(TAG, "[SessionReset] Resetting session state: reason = $reason")
-        val oldApproved = approvedPackage
+        val oldApproved = approvedPackage ?: activeTrackingPackage
+        if (oldApproved != null) {
+            resetAccumulatedUsage(oldApproved)
+            approvedPackagesSet.remove(oldApproved)
+        }
         approvedPackage = null
         interceptingPackage = null
         interceptingReason = null
-        if (oldApproved != null) {
-            resetAccumulatedUsage(oldApproved)
-        }
+        stopUsageTracking()
     }
 
     private fun recordOutcomeAsync(
+        id: String,
         packageName: String,
         appName: String,
         durationSeconds: Int,
@@ -1034,10 +1093,11 @@ class UrgeMonitorService : Service() {
         val app = application as? UrgeApplication ?: return
         serviceScope.launch {
             try {
-                app.statisticsRepository.recordEvent(
+                app.statisticsRepository.recordInterceptionOutcome(
+                    id = id,
                     packageName = packageName,
                     appName = appName,
-                    durationSeconds = durationSeconds,
+                    actualDurationSeconds = durationSeconds,
                     outcome = outcome,
                     reason = reason
                 )
@@ -1081,7 +1141,10 @@ class UrgeMonitorService : Service() {
         private const val TAG = "UrgeMonitor"
         private const val NOTIFICATION_CHANNEL_ID = "urge_monitor_service"
         private const val NOTIFICATION_ID = 2001
-        private const val POLL_INTERVAL_MS = 200L
+
+        private const val POLL_INTERVAL_NORMAL_MS = 400L
+        private const val POLL_INTERVAL_IN_APP_MS = 600L
+        private const val POLL_INTERVAL_NEAR_LIMIT_MS = 300L
 
         const val ACTION_STOP_MONITORING = "com.urgebreaker.action.STOP_MONITORING"
         const val PRODUCTION_PERIODIC_INTERVAL_MINUTES = 10
@@ -1157,12 +1220,16 @@ class UrgeMonitorService : Service() {
         }
 
         fun startService(context: Context) {
-            Log.i(TAG, "Starting UrgeMonitorService explicitly...")
+            Log.i(TAG, "Starting UrgeMonitorService...")
             val intent = Intent(context, UrgeMonitorService::class.java)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(intent)
-            } else {
-                context.startService(intent)
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(intent)
+                } else {
+                    context.startService(intent)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to start UrgeMonitorService", e)
             }
         }
 

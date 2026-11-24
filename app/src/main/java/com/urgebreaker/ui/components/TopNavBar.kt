@@ -1,5 +1,6 @@
 package com.urgebreaker.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
@@ -28,11 +28,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.urgebreaker.R
 import com.urgebreaker.ui.theme.CardStroke
+import com.urgebreaker.ui.theme.ForestGreenDark
 import com.urgebreaker.ui.theme.ForestGreenPrimary
 import com.urgebreaker.ui.theme.SurfacePastelSage
 import com.urgebreaker.ui.theme.SurfaceWhite
@@ -131,20 +134,19 @@ fun TopNavBar(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Calm Minimal Brand Icon
+                // Calm Minimal Brand Icon (Unified with Launcher Logo)
                 Box(
                     modifier = Modifier
                         .size(42.dp)
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(SurfacePastelSage)
-                        .border(1.dp, CardStroke, RoundedCornerShape(14.dp)),
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(ForestGreenDark)
+                        .border(1.dp, CardStroke, RoundedCornerShape(13.dp)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Shield,
+                    Image(
+                        painter = painterResource(id = R.drawable.ic_launcher_foreground),
                         contentDescription = "Urge Breaker",
-                        tint = ForestGreenPrimary,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(34.dp)
                     )
                 }
 

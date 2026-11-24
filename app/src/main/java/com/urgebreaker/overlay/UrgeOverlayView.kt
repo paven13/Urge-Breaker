@@ -25,15 +25,21 @@ import com.urgebreaker.util.TimeFormatter
 
 class UrgeOverlayView(
     context: Context,
-    private val packageName: String,
-    private val appName: String,
-    private val totalDurationSeconds: Int,
-    private val reason: InterruptionReason = InterruptionReason.INITIAL_LAUNCH,
-    private val intervalMinutes: Int = 10,
-    private val onTakeMeBackAction: () -> Unit,
-    private val onContinueAction: () -> Unit,
+    val packageName: String,
+    val appName: String,
+    val totalDurationSeconds: Int,
+    val reason: InterruptionReason = InterruptionReason.INITIAL_LAUNCH,
+    val intervalMinutes: Int = 10,
+    val interceptionId: String = java.util.UUID.randomUUID().toString(),
+    private val onTakeMeBackAction: (interceptionId: String, actualDurationSeconds: Int) -> Unit,
+    private val onContinueAction: (interceptionId: String, actualDurationSeconds: Int) -> Unit,
     private val onDismissComplete: () -> Unit = {}
 ) : FrameLayout(context) {
+
+    private val displayRealtime: Long = android.os.SystemClock.elapsedRealtime()
+
+    val elapsedPauseSeconds: Int
+        get() = ((android.os.SystemClock.elapsedRealtime() - displayRealtime) / 1000).toInt().coerceAtLeast(1)
 
     constructor(
         context: Context,
@@ -41,8 +47,9 @@ class UrgeOverlayView(
         totalDurationSeconds: Int,
         reason: InterruptionReason = InterruptionReason.INITIAL_LAUNCH,
         intervalMinutes: Int = 10,
-        onTakeMeBackAction: () -> Unit,
-        onContinueAction: () -> Unit,
+        interceptionId: String = java.util.UUID.randomUUID().toString(),
+        onTakeMeBackAction: (interceptionId: String, actualDurationSeconds: Int) -> Unit,
+        onContinueAction: (interceptionId: String, actualDurationSeconds: Int) -> Unit,
         onDismissComplete: () -> Unit = {}
     ) : this(
         context = context,
@@ -51,6 +58,7 @@ class UrgeOverlayView(
         totalDurationSeconds = totalDurationSeconds,
         reason = reason,
         intervalMinutes = intervalMinutes,
+        interceptionId = interceptionId,
         onTakeMeBackAction = onTakeMeBackAction,
         onContinueAction = onContinueAction,
         onDismissComplete = onDismissComplete
@@ -491,8 +499,9 @@ class UrgeOverlayView(
         continueButton.isEnabled = false
         takeMeBackButton.isEnabled = false
 
+        val pauseSeconds = elapsedPauseSeconds
         // 1. Session approval and stats recorded first BEFORE dismissal begins
-        onContinueAction()
+        onContinueAction(interceptionId, pauseSeconds)
 
         // 2. Play exit animation, then clean up and remove WindowManager view
         animateExit {
@@ -507,8 +516,9 @@ class UrgeOverlayView(
         continueButton.isEnabled = false
         takeMeBackButton.isEnabled = false
 
+        val pauseSeconds = elapsedPauseSeconds
         // 1. Session reset, stats recorded, home navigation triggered first with zero delay
-        onTakeMeBackAction()
+        onTakeMeBackAction(interceptionId, pauseSeconds)
 
         // 2. Play exit animation concurrently with home transition, then clean up and remove
         animateExit {

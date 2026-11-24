@@ -58,7 +58,8 @@ fun StatCard(
                     color = TextSecondary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.8.sp
+                    letterSpacing = 0.8.sp,
+                    modifier = Modifier.weight(1f)
                 )
                 Box(
                     modifier = Modifier

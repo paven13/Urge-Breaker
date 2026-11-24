@@ -180,9 +180,9 @@ fun DashboardScreen(
                         modifier = Modifier.weight(1f)
                     )
                     StatCard(
-                        title = "Time Saved",
-                        value = TimeFormatter.formatMinutesSaved(state.statistics.estimatedMinutesSaved),
-                        icon = Icons.Default.AccessTime,
+                        title = "Mindful Pause Time",
+                        value = TimeFormatter.formatPauseDuration(state.statistics.mindfulPauseSeconds),
+                        icon = Icons.Default.SelfImprovement,
                         iconTint = ForestGreenPrimary,
                         modifier = Modifier.weight(1f)
                     )

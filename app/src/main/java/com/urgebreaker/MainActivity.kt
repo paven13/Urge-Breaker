@@ -102,13 +102,27 @@ class MainActivity : ComponentActivity() {
         } else if (intent.getBooleanExtra("RESET_DEV_TEST_INTERVAL", false)) {
             UrgeMonitorService.DEV_TEST_INTERVAL_SECONDS = null
         }
+
+        val testCountdown = intent.getIntExtra("DEV_TEST_COUNTDOWN_SECONDS", -1)
+        if (testCountdown > 0) {
+            dashboardViewModel.setCountdownDuration(testCountdown)
+        }
     }
 
     override fun onResume() {
         super.onResume()
         // Re-check permissions and refresh installed apps state when returning to foreground
         dashboardViewModel.refreshPermissions(this)
+        dashboardViewModel.refreshStatistics()
         distractionManagerViewModel.loadApps(forceRefresh = false)
+
+        val prefs = UrgeApplication.instance.preferencesRepository
+        if (prefs.isMonitoringEnabledSync() && PermissionHelper.isFullyProtected(this)) {
+            if (!UrgeMonitorService.isRunning) {
+                UrgeMonitorService.startService(this)
+            }
+            com.urgebreaker.receiver.UrgeWatchdogJobService.scheduleWatchdog(this)
+        }
     }
 }
 

@@ -15,8 +15,8 @@ data class UrgeEvent(
     val packageName: String,
     val appName: String,
     val timestamp: Long,
-    val durationSeconds: Int,
-    val outcome: UrgeOutcome,
+    val durationSeconds: Int = 0,
+    val outcome: UrgeOutcome? = null,
     val reason: InterruptionReason = InterruptionReason.INITIAL_LAUNCH,
     val targetApp: TargetApp? = TargetApp.fromPackageName(packageName)
 ) {
@@ -26,7 +26,7 @@ data class UrgeEvent(
         targetApp: TargetApp,
         timestamp: Long,
         durationSeconds: Int,
-        outcome: UrgeOutcome,
+        outcome: UrgeOutcome?,
         reason: InterruptionReason = InterruptionReason.INITIAL_LAUNCH
     ) : this(
         id = id,

@@ -1,5 +1,6 @@
 package com.urgebreaker.ui.onboarding
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -38,10 +39,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.urgebreaker.R
 import com.urgebreaker.ui.theme.CardStroke
 import com.urgebreaker.ui.theme.ForestGreenDark
 import com.urgebreaker.ui.theme.ForestGreenPrimary
@@ -78,20 +81,19 @@ fun OnboardingScreen(
     ) {
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Hero Logo Icon in soft pastel squircle
+        // Hero Logo Icon in unified dark forest squircle
         Box(
             modifier = Modifier
                 .size(68.dp)
                 .clip(RoundedCornerShape(22.dp))
-                .background(SurfacePastelSage)
+                .background(ForestGreenDark)
                 .border(1.dp, CardStroke, RoundedCornerShape(22.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.Shield,
-                contentDescription = null,
-                tint = ForestGreenPrimary,
-                modifier = Modifier.size(34.dp)
+            Image(
+                painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                contentDescription = "Urge Breaker",
+                modifier = Modifier.size(54.dp)
             )
         }
 
