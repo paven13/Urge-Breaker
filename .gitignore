@@ -14,26 +14,3 @@ captures
 .kotlin/
 .vscode/
 
-# Python / Executa virtual environments, builds & caches
-__pycache__/
-*.py[cod]
-*$py.class
-*.egg-info/
-.venv/
-venv/
-dist/
-
-# Node / JS
-node_modules/
-npm-debug.log*
-
-# Anna dev caches / temp files (preserves identity and lockfiles)
-.anna/dev-app.json
-**/dev-executa.json
-
-# Environment, secrets & local keys
-.env
-.env.*
-*.key
-*.pem
-
