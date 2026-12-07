@@ -2,8 +2,8 @@
 
 > **Mindful Focus Sanctuary for Android** — Pause, breathe, and reclaim your digital intention before opening habit-forming apps.
 
-[![Download APK](https://img.shields.io/badge/Download_APK-Direct_Download-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/pavens25it/Urge-Breaker/releases/latest/download/UrgeBreaker-v1.0.0.apk)
-[![Release](https://img.shields.io/github/v/release/pavens25it/Urge-Breaker?style=for-the-badge&color=2E7D32)](https://github.com/pavens25it/Urge-Breaker/releases/latest)
+[![Download APK](https://img.shields.io/badge/Download_APK-Direct_Download-2E7D32?style=for-the-badge&logo=android&logoColor=white)](https://github.com/paven13/Urge-Breaker/releases/latest/download/UrgeBreaker-v1.0.0.apk)
+[![Release](https://img.shields.io/github/v/release/paven13/Urge-Breaker?style=for-the-badge&color=2E7D32)](https://github.com/paven13/Urge-Breaker/releases/latest)
 [![Android](https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026%2B)-brightgreen?style=for-the-badge&logo=android)](https://developer.android.com)
 
 ---
@@ -12,7 +12,7 @@
 
 Tap the button below directly on your Android phone to download the latest APK:
 
-### 📲 [👉 Click Here to Download Urge Breaker APK (v1.0.0)](https://github.com/pavens25it/Urge-Breaker/releases/latest/download/UrgeBreaker-v1.0.0.apk)
+### 📲 [👉 Click Here to Download Urge Breaker APK (v1.0.0)](https://github.com/paven13/Urge-Breaker/releases/latest/download/UrgeBreaker-v1.0.0.apk)
 
 #### How to install on your phone:
 1. Tap the download link above in your mobile browser.
@@ -67,7 +67,7 @@ Urge Breaker requires only the essential permissions needed to protect your digi
 ### Steps
 1. Clone the repository:
    ```bash
-   git clone https://github.com/pavens25it/Urge-Breaker.git
+   git clone https://github.com/paven13/Urge-Breaker.git
    cd Urge-Breaker
    ```
 
